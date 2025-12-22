@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "kube-mcp": {
+      "command": "/home/pdrebes/dev/kube-mcp/bin/kube-mcp",
+      "args": [],
+      "env": {
+        "LOG_LEVEL": "info",
+        "DEFAULT_NAMESPACE": "default",
+        "MAX_LIST_LIMIT": "100"
+      }
+    }
+  }
+}

@@ -1,0 +1,132 @@
+---
+# Namespace for kube-mcp
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kube-mcp
+  labels:
+    name: kube-mcp
+    app: kube-mcp
+
+---
+# ServiceAccount for Reader role
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kube-mcp-reader
+  namespace: kube-mcp
+  labels:
+    app: kube-mcp
+    role: reader
+
+---
+# ServiceAccount for Admin role
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kube-mcp-admin
+  namespace: kube-mcp
+  labels:
+    app: kube-mcp
+    role: admin
+
+---
+# ConfigMap for configuration
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kube-mcp-config
+  namespace: kube-mcp
+  labels:
+    app: kube-mcp
+data:
+  LOG_LEVEL: "info"
+  DEFAULT_NAMESPACE: "default"
+  MAX_LIST_LIMIT: "100"
+
+---
+# Deployment for kube-mcp (Reader role by default)
+# Change serviceAccountName to kube-mcp-admin for admin permissions
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kube-mcp
+  namespace: kube-mcp
+  labels:
+    app: kube-mcp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kube-mcp
+  template:
+    metadata:
+      labels:
+        app: kube-mcp
+    spec:
+      serviceAccountName: kube-mcp-reader  # Change to kube-mcp-admin for full access
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532  # nonroot user from distroless
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: kube-mcp
+          image: kube-mcp:latest  # Replace with your image
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: kube-mcp-config
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65532
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              memory: "64Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "500m"
+          livenessProbe:
+            exec:
+              command:
+                - /usr/local/bin/kube-mcp
+                - --version
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            exec:
+              command:
+                - /usr/local/bin/kube-mcp
+                - --version
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+
+---
+# Service (optional, for internal cluster access if needed)
+apiVersion: v1
+kind: Service
+metadata:
+  name: kube-mcp
+  namespace: kube-mcp
+  labels:
+    app: kube-mcp
+spec:
+  type: ClusterIP
+  selector:
+    app: kube-mcp
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+      protocol: TCP

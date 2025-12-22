@@ -1,0 +1,29 @@
+# Kustomization file for kube-mcp deployment
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: kube-mcp
+
+# Common labels applied to all resources
+commonLabels:
+  app: kube-mcp
+  managed-by: kustomize
+
+resources:
+  - deployment.yaml
+  - rbac-reader.yaml
+  - rbac-admin.yaml
+
+# Image configuration
+images:
+  - name: kube-mcp
+    newName: ghcr.io/pdrebes/kube-mcp  # Update with your registry
+    newTag: latest
+
+# ConfigMap generator (alternative to inline ConfigMap)
+# configMapGenerator:
+#   - name: kube-mcp-config
+#     literals:
+#       - LOG_LEVEL=info
+#       - DEFAULT_NAMESPACE=default
+#       - MAX_LIST_LIMIT=100

@@ -1,0 +1,116 @@
+---
+# Reader Role - Read-only access to cluster resources
+# Use this for users who should only view resources without making changes
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kube-mcp-reader
+  labels:
+    app: kube-mcp
+    rbac.authorization.k8s.io/aggregate-to-view: "true"
+rules:
+  # Core API group - read-only access
+  - apiGroups: [""]
+    resources:
+      - pods
+      - pods/log
+      - services
+      - replicationcontrollers
+      - persistentvolumeclaims
+      - persistentvolumes
+      - configmaps
+      - secrets
+      - namespaces
+      - nodes
+      - events
+      - endpoints
+      - serviceaccounts
+      - resourcequotas
+      - limitranges
+    verbs: ["get", "list", "watch"]
+
+  # Apps API group - read-only access
+  - apiGroups: ["apps"]
+    resources:
+      - deployments
+      - daemonsets
+      - replicasets
+      - statefulsets
+    verbs: ["get", "list", "watch"]
+
+  # Batch API group - read-only access
+  - apiGroups: ["batch"]
+    resources:
+      - jobs
+      - cronjobs
+    verbs: ["get", "list", "watch"]
+
+  # Networking API group - read-only access
+  - apiGroups: ["networking.k8s.io"]
+    resources:
+      - ingresses
+      - networkpolicies
+    verbs: ["get", "list", "watch"]
+
+  # Storage API group - read-only access
+  - apiGroups: ["storage.k8s.io"]
+    resources:
+      - storageclasses
+    verbs: ["get", "list", "watch"]
+
+  # RBAC API group - read-only access
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources:
+      - roles
+      - rolebindings
+      - clusterroles
+      - clusterrolebindings
+    verbs: ["get", "list", "watch"]
+
+  # Autoscaling API group - read-only access
+  - apiGroups: ["autoscaling"]
+    resources:
+      - horizontalpodautoscalers
+    verbs: ["get", "list", "watch"]
+
+  # Policy API group - read-only access
+  - apiGroups: ["policy"]
+    resources:
+      - poddisruptionbudgets
+    verbs: ["get", "list", "watch"]
+
+  # Custom Resource Definitions - read-only access
+  - apiGroups: ["apiextensions.k8s.io"]
+    resources:
+      - customresourcedefinitions
+    verbs: ["get", "list", "watch"]
+
+  # Discovery APIs
+  - apiGroups: [""]
+    resources:
+      - componentstatuses
+    verbs: ["get", "list"]
+
+  # Metrics
+  - apiGroups: ["metrics.k8s.io"]
+    resources:
+      - pods
+      - nodes
+    verbs: ["get", "list"]
+
+---
+# ClusterRoleBinding for Reader Role
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: kube-mcp-reader
+  labels:
+    app: kube-mcp
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kube-mcp-reader
+subjects:
+  - kind: ServiceAccount
+    name: kube-mcp-reader
+    namespace: kube-mcp
